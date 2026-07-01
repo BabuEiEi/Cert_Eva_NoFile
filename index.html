@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ระบบค้นหาเกียรติบัตรและแบบประเมิน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700;800&family=Noto+Serif+Thai:wght@700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section class="mx-auto max-w-7xl px-4 py-6 md:py-10">
+      <header class="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p class="text-sm font-bold uppercase tracking-wide text-slate-500">Certificate Search & Evaluation</p>
+          <h1 id="projectTitle" class="mt-1 text-2xl font-extrabold text-slate-900 md:text-4xl">ระบบค้นหาเกียรติบัตรและแบบประเมิน</h1>
+        </div>
+        <a class="btn btn-secondary" href="admin.html">Admin/Staff</a>
+      </header>
+
+      <section class="panel rounded-lg p-4 md:p-5">
+        <div class="grid gap-3 md:grid-cols-4">
+          <label class="block">
+            <span class="mb-1 block text-sm font-bold text-slate-700">ชื่อ-นามสกุล</span>
+            <input id="searchName" class="field" placeholder="เช่น สมชาย ใจดี">
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-sm font-bold text-slate-700">โรงเรียน</span>
+            <input id="searchSchool" class="field" placeholder="ชื่อโรงเรียน">
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-sm font-bold text-slate-700">กลุ่มผู้อบรม</span>
+            <select id="searchGroup" class="field">
+              <option value="">ทุกกลุ่ม</option>
+            </select>
+          </label>
+          <div class="flex items-end gap-2">
+            <button id="searchBtn" class="btn btn-primary w-full">ค้นหา</button>
+            <button id="clearBtn" class="btn btn-secondary" title="ล้างค่า">ล้าง</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="mt-5 panel rounded-lg p-4 md:p-5">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h2 class="text-lg font-extrabold">ผลการค้นหา</h2>
+          <span id="resultCount" class="text-sm font-bold text-slate-500">0 รายการ</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>เลขที่</th>
+                <th>ชื่อ-นามสกุล</th>
+                <th>กลุ่ม</th>
+                <th>วันที่อบรม</th>
+                <th>สถานะ</th>
+                <th>ดำเนินการ</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody">
+              <tr><td colspan="6" class="text-center text-slate-500">กรอกเงื่อนไขแล้วกดค้นหา</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="evaluationSection" class="mt-5 hidden panel rounded-lg p-4 md:p-5">
+        <div class="mb-4 flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 class="text-xl font-extrabold">แบบประเมินความพึงพอใจ</h2>
+            <p id="evalCertInfo" class="mt-1 text-sm font-bold text-slate-600"></p>
+          </div>
+          <button id="cancelEvalBtn" class="btn btn-secondary">กลับไปผลค้นหา</button>
+        </div>
+        <form id="evaluationForm" class="space-y-5"></form>
+        <div class="mt-5 flex justify-end">
+          <button id="submitEvalBtn" class="btn btn-green">ส่งแบบประเมิน</button>
+        </div>
+      </section>
+
+      <section id="certificateSection" class="mt-5 hidden panel rounded-lg p-4 md:p-5">
+        <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 class="text-xl font-extrabold">ตัวอย่างเกียรติบัตร</h2>
+            <p class="text-sm font-bold text-slate-500">ภาพจะถูกสร้างจาก HTML/CSS ใน browser เมื่อกดดาวน์โหลด</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="downloadPngBtn" class="btn btn-primary">ดาวน์โหลด PNG</button>
+            <button id="downloadJpegBtn" class="btn btn-secondary">ดาวน์โหลด JPEG</button>
+          </div>
+        </div>
+        <div class="certificate-stage">
+          <article id="certificateCard" class="certificate">
+            <div class="cert-inner">
+              <div class="cert-kicker">ขอมอบเกียรติบัตรฉบับนี้เพื่อแสดงว่า</div>
+              <div class="cert-title">เกียรติบัตร</div>
+              <div class="cert-project" data-cert="projectName">โครงการ</div>
+              <div class="cert-name" data-cert="fullName">ชื่อ-นามสกุล</div>
+              <div class="cert-meta">
+                <div>สังกัด <strong data-cert="school">โรงเรียน</strong></div>
+                <div>เข้าร่วมกลุ่ม <strong data-cert="group">กลุ่ม</strong> วันที่ <strong data-cert="dateGroup">วันที่</strong></div>
+                <div>ให้ไว้ ณ วันที่ <strong data-cert="certDate">วันที่ออกเกียรติบัตร</strong></div>
+              </div>
+            </div>
+            <div class="cert-footer">
+              <span>เลขที่เกียรติบัตร: <strong data-cert="certNo">-</strong></span>
+              <span data-cert="ratingYear"></span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = localStorage.getItem("GAS_API_URL") || "";
+    const STATUS_READY = "พร้อมดาวน์โหลด";
+    const STATUS_DONE = "ประเมินแล้ว";
+    const STATUS_WAIT = "ยังไม่ประเมิน";
+
+    const state = {
+      settings: {},
+      questions: [],
+      selectedCert: null,
+      results: []
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+
+    function normalizeApiUrl() {
+      if (!API_URL) {
+        Swal.fire("ยังไม่ได้ตั้งค่า API URL", "ใส่ Web App URL ในตัวแปร API_URL หรือ localStorage.GAS_API_URL", "warning");
+        throw new Error("Missing GAS API URL");
+      }
+      return API_URL;
+    }
+
+    async function api(action, payload = {}) {
+      const url = normalizeApiUrl();
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, ...payload })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "API error");
+      return data;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function badge(status) {
+      const s = status || STATUS_WAIT;
+      const cls = s === STATUS_READY ? "badge-ready" : s === STATUS_DONE ? "badge-done" : "badge-wait";
+      return `<span class="badge ${cls}">${escapeHtml(s)}</span>`;
+    }
+
+    function fillTrainingGroups() {
+      const groups = String(state.settings.trainingGroups || "").split("|").map((x) => x.trim()).filter(Boolean);
+      $("#searchGroup").innerHTML = `<option value="">ทุกกลุ่ม</option>` + groups.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+    }
+
+    async function init() {
+      try {
+        const [settingsRes, questionsRes] = await Promise.all([
+          api("getSettings"),
+          api("getQuestions")
+        ]);
+        state.settings = settingsRes.settings || {};
+        state.questions = questionsRes.questions || [];
+        $("#projectTitle").textContent = state.settings.projectName || "ระบบค้นหาเกียรติบัตรและแบบประเมิน";
+        fillTrainingGroups();
+      } catch (err) {
+        console.error(err);
+        Swal.fire("โหลดข้อมูลตั้งต้นไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    async function searchCertificates() {
+      const payload = {
+        fullName: $("#searchName").value.trim(),
+        school: $("#searchSchool").value.trim(),
+        group: $("#searchGroup").value.trim()
+      };
+      try {
+        const data = await api("searchCertificate", payload);
+        state.results = data.certificates || [];
+        renderResults();
+      } catch (err) {
+        Swal.fire("ค้นหาไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    function renderResults() {
+      $("#resultCount").textContent = `${state.results.length} รายการ`;
+      if (!state.results.length) {
+        $("#resultsBody").innerHTML = `<tr><td colspan="6" class="text-center text-slate-500">ไม่พบข้อมูล</td></tr>`;
+        return;
+      }
+      $("#resultsBody").innerHTML = state.results.map((cert) => {
+        const canDownload = cert.status === STATUS_READY || cert.status === STATUS_DONE;
+        const action = canDownload
+          ? `<button class="btn btn-primary" data-action="download" data-cert="${escapeHtml(cert.certNo)}">ดาวน์โหลด</button>`
+          : `<button class="btn btn-green" data-action="evaluate" data-cert="${escapeHtml(cert.certNo)}">ทำแบบประเมิน</button>`;
+        return `
+          <tr>
+            <td>${escapeHtml(cert.certNo)}</td>
+            <td>${escapeHtml(cert.fullName)}</td>
+            <td>${escapeHtml(cert.group)}</td>
+            <td>${escapeHtml(cert.dateGroupText || cert.dateGroup)}</td>
+            <td>${badge(cert.status)}</td>
+            <td>${action}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    function findCert(certNo) {
+      return state.results.find((item) => String(item.certNo) === String(certNo));
+    }
+
+    async function startEvaluation(certNo) {
+      const cert = findCert(certNo);
+      if (!cert) return;
+      try {
+        const status = await api("checkStatus", { certNo: cert.certNo });
+        if (status.hasResponse) {
+          Swal.fire("เคยส่งแบบประเมินแล้ว", "ระบบไม่อนุญาตให้ประเมินซ้ำ", "info");
+          showCertificate(status.certificate || cert);
+          return;
+        }
+        state.selectedCert = cert;
+        renderEvaluationForm();
+        $("#evaluationSection").classList.remove("hidden");
+        $("#certificateSection").classList.add("hidden");
+        $("#evalCertInfo").textContent = `${cert.certNo} | ${cert.fullName} | ${cert.group} | ${cert.dateGroupText || cert.dateGroup}`;
+        $("#evaluationSection").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        Swal.fire("ตรวจสอบสถานะไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    function parseChoices(text) {
+      return String(text || "").split("|").map((raw) => {
+        const [value, ...labelParts] = raw.split("=");
+        const label = labelParts.length ? labelParts.join("=").trim() : value.trim();
+        return { value: value.trim(), label };
+      }).filter((choice) => choice.value || choice.label);
+    }
+
+    function renderEvaluationForm() {
+      const activeQuestions = state.questions.filter((q) => String(q.active).toLowerCase() !== "false");
+      const grouped = activeQuestions.reduce((acc, q) => {
+        const key = q.part || "แบบประเมิน";
+        acc[key] = acc[key] || [];
+        acc[key].push(q);
+        return acc;
+      }, {});
+      $("#evaluationForm").innerHTML = Object.entries(grouped).map(([part, questions]) => `
+        <section class="rounded-lg border border-slate-200 bg-white p-4">
+          <h3 class="mb-3 text-lg font-extrabold">${escapeHtml(part)}</h3>
+          <div class="space-y-4">
+            ${questions.sort((a, b) => Number(a.orderNo || 0) - Number(b.orderNo || 0)).map(renderQuestion).join("")}
+          </div>
+        </section>
+      `).join("");
+    }
+
+    function renderQuestion(q) {
+      const required = String(q.required).toLowerCase() === "true";
+      const id = `q_${q.questionId}`;
+      const label = `<label class="mb-2 block font-bold">${escapeHtml(q.questionText)}${required ? ' <span class="text-red-600">*</span>' : ""}</label>`;
+      if (q.questionType === "textarea") {
+        return `<div data-question-id="${escapeHtml(q.questionId)}">${label}<textarea class="field" rows="4" name="${escapeHtml(id)}" ${required ? "required" : ""}></textarea></div>`;
+      }
+      if (q.questionType === "rating") {
+        const choices = parseChoices(q.choices || "5=มากที่สุด|4=มาก|3=ปานกลาง|2=น้อย|1=น้อยที่สุด");
+        return `<div data-question-id="${escapeHtml(q.questionId)}">${label}<div class="rating-row flex flex-wrap gap-2">${choices.map((c) => `
+          <label class="rounded-lg border border-slate-300 px-3 py-2 text-center">
+            <input type="radio" name="${escapeHtml(id)}" value="${escapeHtml(c.value)}" ${required ? "required" : ""}>
+            <span class="ml-1">${escapeHtml(c.label)}</span>
+          </label>`).join("")}</div></div>`;
+      }
+      const choices = parseChoices(q.choices);
+      return `<div data-question-id="${escapeHtml(q.questionId)}">${label}<div class="grid gap-2 md:grid-cols-2">${choices.map((c) => `
+        <label class="rounded-lg border border-slate-300 px-3 py-2">
+          <input type="radio" name="${escapeHtml(id)}" value="${escapeHtml(c.value)}" ${required ? "required" : ""}>
+          <span class="ml-1">${escapeHtml(c.label)}</span>
+        </label>`).join("")}</div></div>`;
+    }
+
+    function collectAnswers() {
+      const form = $("#evaluationForm");
+      if (!form.reportValidity()) return null;
+      const answers = {};
+      state.questions.forEach((q) => {
+        const name = `q_${q.questionId}`;
+        if (q.questionType === "textarea") {
+          answers[q.questionId] = form.elements[name]?.value?.trim() || "";
+        } else {
+          answers[q.questionId] = form.querySelector(`[name="${CSS.escape(name)}"]:checked`)?.value || "";
+        }
+      });
+      return answers;
+    }
+
+    function detectGroupAnswer(answers) {
+      const certGroup = String(state.selectedCert?.group || "").trim();
+      const radioQuestions = state.questions.filter((q) => q.questionType === "radio");
+      return radioQuestions.find((q) => {
+        const text = `${q.questionText || ""} ${q.category || ""} ${q.section || ""}`;
+        const choices = parseChoices(q.choices);
+        const containsTrainingText = /อบรม|ความฉลาดรู้|กลุ่ม/i.test(text);
+        const hasCertGroupChoice = choices.some((c) => c.value === certGroup || c.label === certGroup);
+        const selected = answers[q.questionId];
+        return selected && (containsTrainingText || hasCertGroupChoice);
+      });
+    }
+
+    async function submitEvaluation() {
+      const answers = collectAnswers();
+      if (!answers) return;
+      const groupQuestion = detectGroupAnswer(answers);
+      if (groupQuestion && String(answers[groupQuestion.questionId]).trim() !== String(state.selectedCert.group).trim()) {
+        Swal.fire("เลือกกลุ่มผู้อบรมไม่ถูกต้อง", `ข้อมูลเกียรติบัตรอยู่ในกลุ่ม "${state.selectedCert.group}" กรุณาเลือกให้ตรงกัน`, "warning");
+        return;
+      }
+      try {
+        const data = await api("submitResponse", { certNo: state.selectedCert.certNo, answers });
+        state.selectedCert = data.certificate || state.selectedCert;
+        Swal.fire("ส่งแบบประเมินสำเร็จ", "ระบบเปิดให้ดาวน์โหลดเกียรติบัตรแล้ว", "success");
+        showCertificate(state.selectedCert);
+        searchCertificates();
+      } catch (err) {
+        Swal.fire("ส่งแบบประเมินไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    function showCertificate(cert) {
+      state.selectedCert = cert;
+      const data = {
+        projectName: state.settings.projectName || "โครงการอบรม",
+        certDate: state.settings.certDateText || state.settings.certDate || "",
+        ratingYear: state.settings.ratingYear ? `ปีการศึกษา ${state.settings.ratingYear}` : "",
+        certNo: cert.certNo,
+        fullName: cert.fullName,
+        school: cert.school,
+        group: cert.group,
+        dateGroup: cert.dateGroupText || cert.dateGroup
+      };
+      document.querySelectorAll("[data-cert]").forEach((el) => {
+        el.textContent = data[el.dataset.cert] || "";
+      });
+      $("#evaluationSection").classList.add("hidden");
+      $("#certificateSection").classList.remove("hidden");
+      $("#certificateSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function downloadCertificate(type) {
+      if (!state.selectedCert) return;
+      const card = $("#certificateCard");
+      await document.fonts.ready;
+      const canvas = await html2canvas(card, {
+        scale: 2,
+        backgroundColor: "#fffaf0",
+        useCORS: true,
+        logging: false
+      });
+      const mime = type === "jpeg" ? "image/jpeg" : "image/png";
+      const ext = type === "jpeg" ? "jpg" : "png";
+      const link = document.createElement("a");
+      link.download = `เกียรติบัตร_${state.selectedCert.certNo}.${ext}`;
+      link.href = canvas.toDataURL(mime, 0.95);
+      link.click();
+    }
+
+    $("#searchBtn").addEventListener("click", searchCertificates);
+    $("#clearBtn").addEventListener("click", () => {
+      $("#searchName").value = "";
+      $("#searchSchool").value = "";
+      $("#searchGroup").value = "";
+      searchCertificates();
+    });
+    $("#resultsBody").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const certNo = button.dataset.cert;
+      if (button.dataset.action === "evaluate") startEvaluation(certNo);
+      if (button.dataset.action === "download") showCertificate(findCert(certNo));
+    });
+    $("#cancelEvalBtn").addEventListener("click", () => $("#evaluationSection").classList.add("hidden"));
+    $("#submitEvalBtn").addEventListener("click", submitEvaluation);
+    $("#downloadPngBtn").addEventListener("click", () => downloadCertificate("png"));
+    $("#downloadJpegBtn").addEventListener("click", () => downloadCertificate("jpeg"));
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>

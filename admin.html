@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin/Staff - ระบบเกียรติบัตร</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700;800&family=Noto+Serif+Thai:wght@700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section id="loginView" class="mx-auto flex min-h-screen max-w-md items-center px-4">
+      <div class="panel w-full rounded-lg p-6">
+        <h1 class="text-2xl font-extrabold">Admin/Staff Login</h1>
+        <p class="mt-1 text-sm font-bold text-slate-500">เข้าสู่ระบบด้วย role และ password จากชีต Users</p>
+        <div class="mt-5 space-y-3">
+          <label class="block">
+            <span class="mb-1 block text-sm font-bold">บทบาท</span>
+            <select id="loginRole" class="field">
+              <option value="admin">admin</option>
+              <option value="staff">staff</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-sm font-bold">Password</span>
+            <input id="loginPassword" type="password" class="field" autocomplete="current-password">
+          </label>
+          <button id="loginBtn" class="btn btn-primary w-full">เข้าสู่ระบบ</button>
+          <a href="index.html" class="btn btn-secondary w-full">กลับหน้า User</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="adminView" class="hidden min-h-screen">
+      <header class="border-b border-slate-200 bg-white/90">
+        <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p id="adminIdentity" class="text-sm font-bold uppercase text-slate-500"></p>
+            <h1 id="adminProjectTitle" class="text-2xl font-extrabold">ระบบผู้ดูแล</h1>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a class="btn btn-secondary" href="index.html">หน้า User</a>
+            <button id="logoutBtn" class="btn btn-danger">ออกจากระบบ</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="mx-auto grid max-w-7xl gap-4 px-4 py-5 md:grid-cols-[240px_1fr]">
+        <aside class="panel rounded-lg p-3">
+          <nav class="admin-nav grid gap-2">
+            <button class="btn btn-ghost justify-start is-active" data-view="dashboard">Dashboard</button>
+            <button class="btn btn-ghost justify-start" data-view="certificates">รายชื่อเกียรติบัตร</button>
+            <button class="btn btn-ghost justify-start" data-view="questions">คำถามแบบประเมิน</button>
+            <button class="btn btn-ghost justify-start" data-view="results">ผลการประเมิน</button>
+            <button class="btn btn-ghost justify-start admin-only" data-view="settings">ตั้งค่าระบบ</button>
+            <button class="btn btn-ghost justify-start admin-only" data-view="users">Users</button>
+          </nav>
+        </aside>
+
+        <section class="space-y-4">
+          <section id="view-dashboard" class="admin-section panel rounded-lg p-4 md:p-5">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2 class="text-xl font-extrabold">Dashboard</h2>
+              <button id="refreshDashboardBtn" class="btn btn-secondary">รีเฟรช</button>
+            </div>
+            <div id="dashboardCards" class="grid gap-3 md:grid-cols-3"></div>
+          </section>
+
+          <section id="view-certificates" class="admin-section hidden panel rounded-lg p-4 md:p-5">
+            <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <h2 class="text-xl font-extrabold">รายชื่อเกียรติบัตร</h2>
+              <div class="flex flex-wrap gap-2">
+                <button id="addCertBtn" class="btn btn-primary">เพิ่มรายชื่อ</button>
+                <button id="generateAllBtn" class="btn btn-green">สร้างเกียรติบัตรทั้งหมด</button>
+                <button id="regenNumbersBtn" class="btn btn-secondary">รันเลขใหม่</button>
+                <button id="csvTemplateBtn" class="btn btn-secondary">Template CSV</button>
+                <label class="btn btn-secondary cursor-pointer">
+                  Import CSV/Excel
+                  <input id="importFile" type="file" class="hidden" accept=".csv,.xlsx,.xls">
+                </label>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>runNo</th>
+                    <th>certNo</th>
+                    <th>ชื่อ-นามสกุล</th>
+                    <th>โรงเรียน</th>
+                    <th>กลุ่ม</th>
+                    <th>วันที่อบรม</th>
+                    <th>สถานะ</th>
+                    <th>file</th>
+                    <th>action</th>
+                  </tr>
+                </thead>
+                <tbody id="certBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="view-questions" class="admin-section hidden panel rounded-lg p-4 md:p-5">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2 class="text-xl font-extrabold">คำถามแบบประเมิน</h2>
+              <button id="addQuestionBtn" class="btn btn-primary">เพิ่มคำถาม</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>part</th>
+                    <th>section</th>
+                    <th>category</th>
+                    <th>questionText</th>
+                    <th>type</th>
+                    <th>required</th>
+                    <th>order</th>
+                    <th>active</th>
+                    <th>action</th>
+                  </tr>
+                </thead>
+                <tbody id="questionBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="view-results" class="admin-section hidden panel rounded-lg p-4 md:p-5">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2 class="text-xl font-extrabold">ผลการประเมิน</h2>
+              <button id="exportResultsBtn" class="btn btn-secondary">Export Excel</button>
+            </div>
+            <div id="resultsSummary" class="space-y-5"></div>
+          </section>
+
+          <section id="view-settings" class="admin-section hidden panel rounded-lg p-4 md:p-5">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2 class="text-xl font-extrabold">ตั้งค่าระบบ</h2>
+              <button id="saveSettingsBtn" class="btn btn-primary">บันทึก</button>
+            </div>
+            <div id="settingsForm" class="grid gap-3 md:grid-cols-2"></div>
+          </section>
+
+          <section id="view-users" class="admin-section hidden panel rounded-lg p-4 md:p-5">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2 class="text-xl font-extrabold">Users</h2>
+              <button id="refreshUsersBtn" class="btn btn-secondary">รีเฟรช</button>
+            </div>
+            <div id="usersList" class="space-y-3"></div>
+          </section>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="certModal" class="modal-backdrop">
+    <div class="modal-panel">
+      <form id="certForm" class="p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h3 class="text-xl font-extrabold">รายชื่อเกียรติบัตร</h3>
+          <button type="button" class="btn btn-secondary" data-close-modal="certModal">ปิด</button>
+        </div>
+        <input type="hidden" name="_rowIndex">
+        <div class="grid gap-3 md:grid-cols-2">
+          <label><span class="mb-1 block text-sm font-bold">runNo</span><input name="runNo" class="field"></label>
+          <label><span class="mb-1 block text-sm font-bold">certNo</span><input name="certNo" class="field"></label>
+          <label><span class="mb-1 block text-sm font-bold">ชื่อ-นามสกุล</span><input name="fullName" class="field" required></label>
+          <label><span class="mb-1 block text-sm font-bold">โรงเรียน</span><input name="school" class="field"></label>
+          <label><span class="mb-1 block text-sm font-bold">กลุ่ม</span><select name="group" id="certGroupSelect" class="field"></select></label>
+          <label><span class="mb-1 block text-sm font-bold">วันที่อบรม</span><input name="dateGroup" type="date" class="field"></label>
+          <label><span class="mb-1 block text-sm font-bold">status</span><select name="status" class="field"><option>ยังไม่ประเมิน</option><option>ประเมินแล้ว</option><option>พร้อมดาวน์โหลด</option></select></label>
+          <label><span class="mb-1 block text-sm font-bold">fileUrl</span><input name="fileUrl" class="field"></label>
+        </div>
+        <div class="mt-5 flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" data-close-modal="certModal">ยกเลิก</button>
+          <button class="btn btn-primary">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="questionModal" class="modal-backdrop">
+    <div class="modal-panel">
+      <form id="questionForm" class="p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h3 class="text-xl font-extrabold">คำถามแบบประเมิน</h3>
+          <button type="button" class="btn btn-secondary" data-close-modal="questionModal">ปิด</button>
+        </div>
+        <input type="hidden" name="_rowIndex">
+        <div class="grid gap-3 md:grid-cols-2">
+          <label><span class="mb-1 block text-sm font-bold">questionId</span><input name="questionId" class="field"></label>
+          <label><span class="mb-1 block text-sm font-bold">part</span><input name="part" class="field" value="part2"></label>
+          <label><span class="mb-1 block text-sm font-bold">section</span><input name="section" class="field"></label>
+          <label><span class="mb-1 block text-sm font-bold">category</span><input name="category" class="field"></label>
+          <label class="md:col-span-2"><span class="mb-1 block text-sm font-bold">questionText</span><input name="questionText" class="field" required></label>
+          <label><span class="mb-1 block text-sm font-bold">questionType</span><select name="questionType" class="field"><option>radio</option><option>rating</option><option>textarea</option></select></label>
+          <label><span class="mb-1 block text-sm font-bold">choices</span><input name="choices" class="field" placeholder="5=มากที่สุด|4=มาก"></label>
+          <label><span class="mb-1 block text-sm font-bold">required</span><select name="required" class="field"><option>true</option><option>false</option></select></label>
+          <label><span class="mb-1 block text-sm font-bold">orderNo</span><input name="orderNo" type="number" class="field"></label>
+          <label><span class="mb-1 block text-sm font-bold">active</span><select name="active" class="field"><option>true</option><option>false</option></select></label>
+        </div>
+        <div class="mt-5 flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" data-close-modal="questionModal">ยกเลิก</button>
+          <button class="btn btn-primary">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = localStorage.getItem("GAS_API_URL") || "";
+    const sessionKey = "cert_admin_session";
+    const app = {
+      session: JSON.parse(sessionStorage.getItem(sessionKey) || "null"),
+      settings: {},
+      certificates: [],
+      questions: [],
+      results: null,
+      users: []
+    };
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+    function apiUrl() {
+      if (!API_URL) {
+        Swal.fire("ยังไม่ได้ตั้งค่า API URL", "ใส่ Web App URL ในตัวแปร API_URL หรือ localStorage.GAS_API_URL", "warning");
+        throw new Error("Missing GAS API URL");
+      }
+      return API_URL;
+    }
+
+    async function api(action, payload = {}) {
+      const res = await fetch(apiUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, ...payload, auth: app.session })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "API error");
+      return data;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function formToObject(form) {
+      return Object.fromEntries(new FormData(form).entries());
+    }
+
+    function fillForm(form, data) {
+      Array.from(form.elements).forEach((el) => {
+        if (!el.name) return;
+        el.value = data?.[el.name] ?? "";
+      });
+    }
+
+    function openModal(id) {
+      $(`#${id}`).classList.add("is-open");
+    }
+
+    function closeModal(id) {
+      $(`#${id}`).classList.remove("is-open");
+    }
+
+    function setView(view) {
+      $$(".admin-section").forEach((el) => el.classList.add("hidden"));
+      $(`#view-${view}`).classList.remove("hidden");
+      $$(".admin-nav button").forEach((button) => button.classList.toggle("is-active", button.dataset.view === view));
+      loadView(view);
+    }
+
+    function renderShell() {
+      const loggedIn = Boolean(app.session?.role);
+      $("#loginView").classList.toggle("hidden", loggedIn);
+      $("#adminView").classList.toggle("hidden", !loggedIn);
+      if (!loggedIn) return;
+      $("#adminIdentity").textContent = `${app.session.displayName || app.session.role} (${app.session.role})`;
+      $$(".admin-only").forEach((el) => el.classList.toggle("hidden", app.session.role !== "admin"));
+    }
+
+    async function login() {
+      try {
+        const data = await api("login", {
+          role: $("#loginRole").value,
+          password: $("#loginPassword").value
+        });
+        app.session = data.user;
+        sessionStorage.setItem(sessionKey, JSON.stringify(app.session));
+        renderShell();
+        await bootstrapAdmin();
+      } catch (err) {
+        Swal.fire("เข้าสู่ระบบไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    async function bootstrapAdmin() {
+      const data = await api("getSettings");
+      app.settings = data.settings || {};
+      $("#adminProjectTitle").textContent = app.settings.projectName || "ระบบผู้ดูแล";
+      fillGroupSelect();
+      await loadView("dashboard");
+    }
+
+    async function loadView(view) {
+      try {
+        if (view === "dashboard") await loadDashboard();
+        if (view === "certificates") await loadCertificates();
+        if (view === "questions") await loadQuestions();
+        if (view === "results") await loadResults();
+        if (view === "settings") renderSettings();
+        if (view === "users") await loadUsers();
+      } catch (err) {
+        Swal.fire("โหลดข้อมูลไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    async function loadDashboard() {
+      const data = await api("getDashboard");
+      const cards = [
+        ["เกียรติบัตรทั้งหมด", data.dashboard.totalCertificates],
+        ["ผลประเมินทั้งหมด", data.dashboard.totalResponses],
+        ["พร้อมดาวน์โหลด", data.dashboard.readyToDownload],
+        ["ยังไม่ประเมิน", data.dashboard.notEvaluated],
+        ["คะแนนเฉลี่ย", data.dashboard.avgScore || "-"],
+        ["การแปลผล", data.dashboard.avgInterpret || "-"]
+      ];
+      $("#dashboardCards").innerHTML = cards.map(([label, value]) => `
+        <div class="rounded-lg border border-slate-200 bg-white p-4">
+          <div class="text-sm font-bold text-slate-500">${escapeHtml(label)}</div>
+          <div class="mt-2 text-3xl font-extrabold">${escapeHtml(value)}</div>
+        </div>`).join("");
+    }
+
+    async function loadCertificates() {
+      const data = await api("getCertificates");
+      app.certificates = data.certificates || [];
+      renderCertificates();
+    }
+
+    function renderCertificates() {
+      $("#certBody").innerHTML = app.certificates.map((cert) => `
+        <tr>
+          <td>${escapeHtml(cert.runNo)}</td>
+          <td>${escapeHtml(cert.certNo)}</td>
+          <td>${escapeHtml(cert.fullName)}</td>
+          <td>${escapeHtml(cert.school)}</td>
+          <td>${escapeHtml(cert.group)}</td>
+          <td>${escapeHtml(cert.dateGroupText || cert.dateGroup)}</td>
+          <td>${escapeHtml(cert.status)}</td>
+          <td>${cert.fileUrl ? `<a class="font-bold text-blue-700" href="${escapeHtml(cert.fileUrl)}" target="_blank">เปิด</a>` : "-"}</td>
+          <td class="space-x-1 whitespace-nowrap">
+            <button class="btn btn-secondary" data-cert-action="edit" data-row="${cert._rowIndex}">แก้ไข</button>
+            <button class="btn btn-danger" data-cert-action="delete" data-row="${cert._rowIndex}" data-cert="${escapeHtml(cert.certNo)}">ลบ</button>
+          </td>
+        </tr>`).join("") || `<tr><td colspan="9" class="text-center text-slate-500">ไม่มีข้อมูล</td></tr>`;
+    }
+
+    function fillGroupSelect() {
+      const groups = String(app.settings.trainingGroups || "").split("|").map((x) => x.trim()).filter(Boolean);
+      $("#certGroupSelect").innerHTML = groups.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+    }
+
+    async function saveCertificate(event) {
+      event.preventDefault();
+      try {
+        await api("saveCertificate", { certificate: formToObject(event.currentTarget) });
+        closeModal("certModal");
+        await loadCertificates();
+        await loadDashboard();
+      } catch (err) {
+        Swal.fire("บันทึกรายชื่อไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    async function deleteCertificate(certNo) {
+      const result = await Swal.fire({
+        title: "ลบรายชื่อ?",
+        text: `ต้องการลบ ${certNo} หรือไม่`,
+        icon: "warning",
+        showDenyButton: true,
+        showCancelButton: true,
+        confirmButtonText: "ลบพร้อม Responses",
+        denyButtonText: "ลบเฉพาะรายชื่อ",
+        cancelButtonText: "ยกเลิก"
+      });
+      if (!result.isConfirmed && !result.isDenied) return;
+      try {
+        await api("deleteCertificate", { certNo, deleteResponses: result.isConfirmed });
+        await loadCertificates();
+        await loadDashboard();
+      } catch (err) {
+        Swal.fire("ลบไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    async function loadQuestions() {
+      const data = await api("getQuestions", { includeInactive: true });
+      app.questions = data.questions || [];
+      $("#questionBody").innerHTML = app.questions.map((q) => `
+        <tr>
+          <td>${escapeHtml(q.questionId)}</td>
+          <td>${escapeHtml(q.part)}</td>
+          <td>${escapeHtml(q.section)}</td>
+          <td>${escapeHtml(q.category)}</td>
+          <td>${escapeHtml(q.questionText)}</td>
+          <td>${escapeHtml(q.questionType)}</td>
+          <td>${escapeHtml(q.required)}</td>
+          <td>${escapeHtml(q.orderNo)}</td>
+          <td>${escapeHtml(q.active)}</td>
+          <td class="space-x-1 whitespace-nowrap">
+            <button class="btn btn-secondary" data-question-action="edit" data-row="${q._rowIndex}">แก้ไข</button>
+            <button class="btn btn-danger" data-question-action="delete" data-id="${escapeHtml(q.questionId)}">ลบ</button>
+          </td>
+        </tr>`).join("") || `<tr><td colspan="10" class="text-center text-slate-500">ไม่มีข้อมูล</td></tr>`;
+    }
+
+    async function saveQuestion(event) {
+      event.preventDefault();
+      try {
+        await api("saveQuestion", { question: formToObject(event.currentTarget) });
+        closeModal("questionModal");
+        await loadQuestions();
+      } catch (err) {
+        Swal.fire("บันทึกคำถามไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    async function deleteQuestion(questionId) {
+      const ok = await Swal.fire({ title: "ลบคำถาม?", text: "ระบบจะ soft delete โดยตั้ง active=false", icon: "warning", showCancelButton: true });
+      if (!ok.isConfirmed) return;
+      try {
+        await api("deleteQuestion", { questionId });
+        await loadQuestions();
+      } catch (err) {
+        Swal.fire("ลบคำถามไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    async function loadResults() {
+      const data = await api("getResults");
+      app.results = data.results;
+      renderResults();
+    }
+
+    function renderResults() {
+      const res = app.results || {};
+      const radio = Object.entries(res.part1 || {}).map(([question, rows]) => `
+        <div class="rounded-lg border border-slate-200 bg-white p-4">
+          <h3 class="font-extrabold">${escapeHtml(question)}</h3>
+          <div class="mt-2 table-wrap"><table class="data-table"><tbody>${rows.map((r) => `<tr><td>${escapeHtml(r.choice)}</td><td>${r.count}</td><td>${r.percent}%</td></tr>`).join("")}</tbody></table></div>
+        </div>`).join("");
+      const rating = (res.part2 || []).map((r) => `
+        <tr><td>${escapeHtml(r.questionText)}</td><td>${r.count}</td><td>${r.mean}</td><td>${r.sd}</td><td>${escapeHtml(r.interpret)}</td></tr>`).join("");
+      const textarea = (res.part3 || []).map((r) => `
+        <div class="rounded-lg border border-slate-200 bg-white p-4">
+          <h3 class="font-extrabold">${escapeHtml(r.questionText)}</h3>
+          <ul class="mt-2 list-disc space-y-1 pl-5">${r.answers.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ul>
+        </div>`).join("");
+      $("#resultsSummary").innerHTML = `
+        <section><h3 class="mb-2 text-lg font-extrabold">Part 1: Radio count/percent</h3>${radio || "<p>ไม่มีข้อมูล</p>"}</section>
+        <section><h3 class="mb-2 text-lg font-extrabold">Part 2: Rating mean/sample SD/interpret</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>คำถาม</th><th>n</th><th>mean</th><th>SD</th><th>แปลผล</th></tr></thead><tbody>${rating || `<tr><td colspan="5" class="text-center">ไม่มีข้อมูล</td></tr>`}</tbody></table></div></section>
+        <section><h3 class="mb-2 text-lg font-extrabold">Part 3: ความคิดเห็น</h3>${textarea || "<p>ไม่มีข้อมูล</p>"}</section>`;
+    }
+
+    function renderSettings() {
+      const editableKeys = ["projectName", "certDate", "certPrefix", "startNumber", "certCount", "ratingYear", "trainingGroups", "folderId", "templateId", "sheetId"];
+      $("#settingsForm").innerHTML = editableKeys.map((key) => `
+        <label class="block">
+          <span class="mb-1 block text-sm font-bold">${escapeHtml(key)}</span>
+          <input class="field" data-setting-key="${escapeHtml(key)}" value="${escapeHtml(app.settings[key] || "")}">
+        </label>`).join("");
+    }
+
+    async function saveSettings() {
+      const settings = {};
+      $$("[data-setting-key]").forEach((input) => settings[input.dataset.settingKey] = input.value);
+      try {
+        const data = await api("saveSettings", { settings });
+        app.settings = data.settings || app.settings;
+        fillGroupSelect();
+        Swal.fire("บันทึกแล้ว", "ตั้งค่าระบบถูกอัปเดต", "success");
+      } catch (err) {
+        Swal.fire("บันทึกตั้งค่าไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    async function loadUsers() {
+      const data = await api("getUsers");
+      app.users = data.users || [];
+      $("#usersList").innerHTML = app.users.map((user) => `
+        <form class="grid gap-2 rounded-lg border border-slate-200 bg-white p-4 md:grid-cols-[1fr_1fr_1fr_auto]" data-user-form>
+          <input name="role" class="field" value="${escapeHtml(user.role)}" readonly>
+          <input name="password" class="field" value="${escapeHtml(user.password)}" placeholder="password">
+          <input name="displayName" class="field" value="${escapeHtml(user.displayName)}" placeholder="displayName">
+          <button class="btn btn-primary">บันทึก</button>
+        </form>`).join("");
+    }
+
+    async function saveUser(event) {
+      event.preventDefault();
+      try {
+        await api("saveUser", { user: formToObject(event.currentTarget) });
+        Swal.fire("บันทึกแล้ว", "อัปเดตผู้ใช้สำเร็จ", "success");
+        await loadUsers();
+      } catch (err) {
+        Swal.fire("บันทึกผู้ใช้ไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    async function importFile(file) {
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: "array" });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+      if (!rows.length) {
+        Swal.fire("ไม่มีข้อมูล", "ไฟล์ที่เลือกไม่มีแถวข้อมูล", "warning");
+        return;
+      }
+      try {
+        await api("importCertificates", { certificates: rows });
+        Swal.fire("Import สำเร็จ", `${rows.length} รายการ`, "success");
+        await loadCertificates();
+      } catch (err) {
+        Swal.fire("Import ไม่สำเร็จ", err.message, "error");
+      }
+    }
+
+    function downloadCsvTemplate() {
+      const rows = [
+        ["runNo", "certNo", "fullName", "school", "group", "dateGroup", "status", "fileUrl"],
+        ["", "", "ตัวอย่าง ชื่อดี", "โรงเรียนตัวอย่าง", "กลุ่มที่ 1", "2026-06-19", "ยังไม่ประเมิน", ""]
+      ];
+      const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "certificate_import_template.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function exportResults() {
+      if (!app.results) return;
+      const wb = XLSX.utils.book_new();
+      const ratingRows = app.results.part2 || [];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ratingRows), "rating");
+      const radioRows = [];
+      Object.entries(app.results.part1 || {}).forEach(([question, rows]) => rows.forEach((row) => radioRows.push({ question, ...row })));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(radioRows), "radio");
+      const textRows = [];
+      (app.results.part3 || []).forEach((q) => q.answers.forEach((answer) => textRows.push({ questionText: q.questionText, answer })));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(textRows), "textarea");
+      XLSX.writeFile(wb, "evaluation_results.xlsx");
+    }
+
+    $("#loginBtn").addEventListener("click", login);
+    $("#logoutBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(sessionKey);
+      app.session = null;
+      renderShell();
+    });
+    $$(".admin-nav button").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
+    $("[data-close-modal='certModal']").addEventListener("click", () => closeModal("certModal"));
+    $$("[data-close-modal='certModal']")[1].addEventListener("click", () => closeModal("certModal"));
+    $("[data-close-modal='questionModal']").addEventListener("click", () => closeModal("questionModal"));
+    $$("[data-close-modal='questionModal']")[1].addEventListener("click", () => closeModal("questionModal"));
+    $("#refreshDashboardBtn").addEventListener("click", loadDashboard);
+    $("#addCertBtn").addEventListener("click", () => {
+      fillForm($("#certForm"), { status: "ยังไม่ประเมิน" });
+      openModal("certModal");
+    });
+    $("#certForm").addEventListener("submit", saveCertificate);
+    $("#certBody").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-cert-action]");
+      if (!button) return;
+      if (button.dataset.certAction === "edit") {
+        const cert = app.certificates.find((item) => String(item._rowIndex) === String(button.dataset.row));
+        fillForm($("#certForm"), cert);
+        openModal("certModal");
+      }
+      if (button.dataset.certAction === "delete") deleteCertificate(button.dataset.cert);
+    });
+    $("#generateAllBtn").addEventListener("click", async () => {
+      await api("generateAll");
+      Swal.fire("ดำเนินการแล้ว", "ระบบเตรียมสถานะสำหรับ preview/download แล้ว", "success");
+      loadCertificates();
+    });
+    $("#regenNumbersBtn").addEventListener("click", async () => {
+      const ok = await Swal.fire({ title: "รันเลข certNo ใหม่?", text: "ระบบจะอัปเดต certNo ตาม certPrefix/startNumber", icon: "warning", showCancelButton: true });
+      if (!ok.isConfirmed) return;
+      await api("regenerateCertificateNumbers");
+      loadCertificates();
+    });
+    $("#csvTemplateBtn").addEventListener("click", downloadCsvTemplate);
+    $("#importFile").addEventListener("change", (event) => event.target.files[0] && importFile(event.target.files[0]));
+    $("#addQuestionBtn").addEventListener("click", () => {
+      fillForm($("#questionForm"), { questionType: "rating", required: "true", active: "true" });
+      openModal("questionModal");
+    });
+    $("#questionForm").addEventListener("submit", saveQuestion);
+    $("#questionBody").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-question-action]");
+      if (!button) return;
+      if (button.dataset.questionAction === "edit") {
+        const q = app.questions.find((item) => String(item._rowIndex) === String(button.dataset.row));
+        fillForm($("#questionForm"), q);
+        openModal("questionModal");
+      }
+      if (button.dataset.questionAction === "delete") deleteQuestion(button.dataset.id);
+    });
+    $("#exportResultsBtn").addEventListener("click", exportResults);
+    $("#saveSettingsBtn").addEventListener("click", saveSettings);
+    $("#refreshUsersBtn").addEventListener("click", loadUsers);
+    $("#usersList").addEventListener("submit", (event) => {
+      if (event.target.matches("[data-user-form]")) saveUser(event);
+    });
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderShell();
+      if (app.session?.role) {
+        try {
+          await bootstrapAdmin();
+        } catch (err) {
+          Swal.fire("โหลดระบบผู้ดูแลไม่สำเร็จ", err.message, "error");
+        }
+      }
+    });
+  </script>
+</body>
+</html>
